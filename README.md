@@ -1,5 +1,14 @@
 # 🪙 aux — ClassicAPI
 
+## Changes in this copy
+
+This repository is a copy of the aux ClassicAPI fork hosted on octowow.st (see Credits below).
+
+- Remembers whether each item can be auctioned, so hovering no longer scans a hidden tooltip every time.
+- Caches the "Today" price for 60 seconds instead of parsing saved history on every hover.
+- Fixes an error on items with a "Today" price but no long-term value yet.
+
+
 [![ClassicAPI Optional](https://img.shields.io/badge/ClassicAPI-Optional-yellow.svg)](https://github.com/brues-code/ClassicAPI)
 [![DucielPerf Optional](https://img.shields.io/badge/DucielPerf-Optional-yellow.svg)](https://octowow.st/git/Hapto/DucielPerf)
 [![AuctionQueryThrottle Optional](https://img.shields.io/badge/AuctionQueryThrottle-Optional-yellow.svg)](https://github.com/brues-code/AuctionQueryThrottle)
