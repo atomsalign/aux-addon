@@ -248,6 +248,12 @@ end
 
 local game_tooltip_hooks, game_tooltip_money = {}, 0
 
+-- Cache results that rarely change, so hovering does not scan a hidden
+-- tooltip and parse saved history strings on every item.
+local auctionable_cache = {}   -- [itemstring] = true/false
+local market_cache = {}        -- [item_key] = { value, expires }
+local MARKET_CACHE_SECONDS = 60
+
 function aux.handle.LOAD()
 	settings = aux.character_data.tooltip
 	do
@@ -354,7 +360,14 @@ function M.extend_tooltip(tooltip, link, quantity)
         end
     end
     if settings.value or settings.daily then
-        local auctionable = not item_info or info.auctionable(T.temp-info.tooltip('link', item_info.itemstring), item_info.quality)
+        local auctionable = true
+        if item_info then
+            auctionable = auctionable_cache[item_info.itemstring]
+            if auctionable == nil then
+                auctionable = info.auctionable(T.temp-info.tooltip('link', item_info.itemstring), item_info.quality) and true or false
+                auctionable_cache[item_info.itemstring] = auctionable
+            end
+        end
         if auctionable then
             local item_key = (item_id or 0) .. ':' .. (suffix_id or 0)
             local value = history.value(item_key)
@@ -366,9 +379,20 @@ function M.extend_tooltip(tooltip, link, quantity)
                 end
             end
             if settings.daily then
-                local market_value = history.market_value(item_key)
+                local now = GetTime()
+                local cached = market_cache[item_key]
+                if not cached or cached[2] < now then
+                    cached = cached or {}
+                    cached[1] = history.market_value(item_key) or false
+                    cached[2] = now + MARKET_CACHE_SECONDS
+                    market_cache[item_key] = cached
+                end
+                local market_value = cached[1] or nil
                 if market_value then
-                    local percentage = '(' .. gui.percentage_historical(aux.round(market_value / value * 100)) .. ')'
+                    -- value is nil for items with no price history yet
+                    local percentage = value and value > 0
+                        and ('(' .. gui.percentage_historical(aux.round(market_value / value * 100)) .. ')')
+                        or nil
                     add_money_line(tooltip, 'Today:', market_value * quantity, aux.color.tooltip.value, percentage)
                 else
                     tooltip:AddLine('Today: ' .. UNKNOWN, aux.color.tooltip.value())
