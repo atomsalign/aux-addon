@@ -6,9 +6,9 @@ aux replaces your auction house window on the 1.12.1 client. It scans every page
 
 ## Changes in this fork
 
-Version 1.0.10:
+Version 1.0.11:
 
-- Double-click collapses an item when your results hold one item only.
+- With one item in your results, double-click a line to see its identical auctions one by one. Double-click again to close it.
 
 Version 1.0.8:
 
@@ -58,7 +58,7 @@ The Filter Builder in the search tab helps you build your own.
 
 | Action | What it does |
 |---|---|
-| Double-click a row | Collapse the item to one row, or show all its auctions |
+| Double-click a row | Open or close it. With several items, you see all auctions of the item. With one item, you see the identical auctions one by one |
 | Alt + left-click the selected row | Buyout or cancel |
 | Alt + right-click the selected row | Bid or cancel |
 | Right-click a row | Search for the item |

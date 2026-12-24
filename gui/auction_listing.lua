@@ -638,11 +638,11 @@ local methods = {
             GameTooltip:Show()
         elseif rt.expanded[this.expandKey] then
             GameTooltip_SetDefaultAnchor(GameTooltip, UIParent)
-            GameTooltip:AddLine('Double-click to collapse this item and show only the cheapest auction.', 1, 1, 1, true)
+            GameTooltip:AddLine(rt.single_item and 'Double-click to put these identical auctions back on one line.' or 'Double-click to collapse this item and show only the cheapest auction.', 1, 1, 1, true)
             GameTooltip:Show()
         elseif this.expandable then
             GameTooltip_SetDefaultAnchor(GameTooltip, UIParent)
-            GameTooltip:AddLine('Double-click to expand this item and show all the auctions.', 1, 1, 1, true)
+            GameTooltip:AddLine(rt.single_item and 'Double-click to show these identical auctions one by one.' or 'Double-click to expand this item and show all the auctions.', 1, 1, 1, true)
             GameTooltip:Show()
         end
 
@@ -651,7 +651,7 @@ local methods = {
 
     OnLeave = function()
         GameTooltip:Hide()
-        if not this.rt.selected or this.rt.selected.search_signature ~= this.record.search_signature then
+        if not this.rt:IsSelected(this) then
             this.highlight:Hide()
         end
     end,
@@ -678,7 +678,6 @@ local methods = {
         local expand = not rt.expanded[this.expandKey]
 
         rt.expanded[this.expandKey] = expand
-        rt.auto_expanded = nil
         rt:UpdateRowInfo()
         rt:UpdateRows()
         if rt.grouped_buying and aux.account_data.grouped_buying then
@@ -714,10 +713,11 @@ local methods = {
         for i = 1, getn(records) do
             local record = records[i]
             local prevRecord = records[i - 1]
-            if prevRecord and record.search_signature == prevRecord.search_signature then
+            local identical = prevRecord and record.search_signature == prevRecord.search_signature
+            if identical and not single_item then
                 -- it's an identical auction to the previous row so increment the number of auctions
                 child.count = child.count + 1
-            elseif prevRecord and record.item_key == prevRecord.item_key then
+            elseif identical or not single_item and prevRecord and record.item_key == prevRecord.item_key then
                 -- it's the same base item as the previous row so insert a new auction
                 child = T.acquire()
                 child.count, child.record = 1, record
@@ -729,34 +729,17 @@ local methods = {
                 -- it's a different base item from the previous row
                 child, row = T.acquire(), T.acquire()
                 child.count, child.record = 1, record
-                row.item_key, row.expandKey, row.children = record.item_key, record.item_key, T.acquire()
+                row.item_key, row.children = record.item_key, T.acquire()
+                -- With a single item every price gets its own line, and each
+                -- line opens to show its identical auctions one by one.
+                row.expandKey = single_item and record.search_signature or record.item_key
                 tinsert(row.children, child)
                 tinsert(self.rowInfo, row)
                 self.rowInfo.numDisplayRows = self.rowInfo.numDisplayRows + 1
             end
         end
 
-        -- Results with a single item start expanded, so you see every auction.
-        -- Once another item comes in, only items you expanded stay open.
         self.single_item = single_item
-        if single_item then
-            local v = self.rowInfo[1]
-            if v and getn(v.children) > 1 and self.expanded[v.expandKey] == nil then
-                self.expanded[v.expandKey] = true
-                self.auto_expanded = v.expandKey
-                self.rowInfo.numDisplayRows = getn(v.children)
-            end
-        elseif self.auto_expanded then
-            local key = self.auto_expanded
-            local was_expanded = self.expanded[key]
-            self.auto_expanded = nil
-            self.expanded[key] = nil
-            for _, v in ipairs(self.rowInfo) do
-                if was_expanded and v.expandKey == key then
-                    self.rowInfo.numDisplayRows = self.rowInfo.numDisplayRows - getn(v.children) + 1
-                end
-            end
-        end
 
 	    for _, v in ipairs(self.rowInfo) do
             local totalAuctions, totalPlayerAuctions = 0, 0
@@ -852,9 +835,11 @@ local methods = {
                 return tostring(a) < tostring(b)
             end
 
-            for _, v in ipairs(self.rowInfo) do
-                local children = v.children
-                sort(children, sort_helper)
+            -- the auctions of a single-item line are identical: nothing to sort
+            if not self.single_item then
+                for _, v in ipairs(self.rowInfo) do
+                    sort(v.children, sort_helper)
+                end
             end
             sort(self.rowInfo, sort_helper)
             self.isSorted = true
@@ -874,7 +859,7 @@ local methods = {
                     rowIndex = rowIndex + 1
                 end
             else
-                self:SetRowInfo(rowIndex, v.children[1].record, v.totalAuctions, getn(v.children) > 1 and v.totalPlayerAuctions or 0, false, getn(v.children) > 1, v.expandKey,
+                self:SetRowInfo(rowIndex, v.children[1].record, v.totalAuctions, not self.single_item and getn(v.children) > 1 and v.totalPlayerAuctions or 0, false, getn(v.children) > 1, v.expandKey,
                     self.grouped_buying and aux.account_data.grouped_buying and getn(v.children) > 1 and v)
                 rowIndex = rowIndex + 1
             end
@@ -885,25 +870,33 @@ local methods = {
         if rowIndex <= 0 or rowIndex > getn(self.rows) then return end
         local row = self.rows[rowIndex]
         row:Show()
-        if self.selected and record.search_signature == self.selected.search_signature then
-            row.highlight:Show()
-        else
-            row.highlight:Hide()
-        end
 
         row.record = record
         row.expandable = expandable
         row.indented = indented
         row.expandKey = expandKey
+        if self:IsSelected(row) then
+            row.highlight:Show()
+        else
+            row.highlight:Hide()
+        end
         row.buying_group = buying_group
 
         for i, column in self.columns do
-	        column.fill(row.cells[i], record, totalAuctions, totalPlayerAuctions, expandable, indented and not self.single_item)
+	        column.fill(row.cells[i], record, totalAuctions, totalPlayerAuctions, expandable, indented)
         end
         if buying_group then
             for i = 4, getn(self.columns) do row.cells[i].text:SetText('') end
             row.cells[1].text:SetText(row.cells[1].text:GetText() .. ' (' .. buying_group.units .. ' units)')
         end
+    end,
+
+    IsSelected = function(self, row)
+        if not self.selected or not row.record then return false end
+        if row.record == self.selected then return true end
+        -- in an opened line only the clicked auction counts
+        return row.record.search_signature == self.selected.search_signature
+            and not (self.single_item and self.expanded[row.expandKey])
     end,
 
     SetSelectedRecord = function(self, record, silent)
@@ -912,7 +905,7 @@ local methods = {
         self.selected = selectedData and self.selected or nil
 
         for _, row in self.rows do
-            if self.selected and row.record and row.record.search_signature == self.selected.search_signature then
+            if self:IsSelected(row) then
                 row.highlight:Show()
             else
                 row.highlight:Hide()
@@ -1016,6 +1009,15 @@ local methods = {
 
     GetSelection = function(self)
         if not self.selected then return end
+        if self.single_item then
+            for _, v in ipairs(self.rowInfo) do
+                if v.expandKey == self.selected.search_signature then
+                    for _, childInfo in v.children do
+                        if childInfo.record == self.selected then return childInfo end
+                    end
+                end
+            end
+        end
         for _, v in ipairs(self.rowInfo) do
             for _, childInfo in v.children do
                 if childInfo.record.search_signature == self.selected.search_signature then

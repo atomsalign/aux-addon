@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.11] - 2026-12-24
+
+- With a single item in the results, double-clicking opens the clicked line and shows its identical auctions one by one. It no longer collapses the whole list.
+- Clicking an auction in an opened line selects that auction only.
+
 ## [1.0.10] - 2026-12-24
 
 - Double-clicking collapses and expands the auctions when the results contain a single item. The tooltip offered this, but nothing happened.
