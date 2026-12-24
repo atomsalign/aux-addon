@@ -161,27 +161,29 @@ function scan_page(i)
 		return scan_page(i + 1)
 	end
 	local auction_info = info.auction(i, params.type)
-	if auction_info and (auction_info.owner or get_state().params.ignore_owner or aux.account_data.ignore_owner) then
+	if auction_info and (auction_info.owner or params.ignore_owner or aux.account_data.ignore_owner) then
+		local query = get_query()
 		auction_info.index = i
-		auction_info.page = get_state().page
-		auction_info.blizzard_query = get_query().blizzard_query
-		auction_info.query_type = get_state().params.type
-		if get_query().blizzard_query and get_state().page then
-			pages = last_page(get_state().total_auctions)
+		auction_info.page = state.page
+		auction_info.blizzard_query = query.blizzard_query
+		auction_info.query_type = params.type
+		if query.blizzard_query and state.page then
+			pages = last_page(state.total_auctions)
 		end
 		
 		history.process_auction(auction_info, pages)
 		
-		if (get_state().params.auto_buy_validator or pass)(auction_info) and auction_info.buyout_price >0 and auction_info.owner ~= UnitName("player") then
+		if (params.auto_buy_validator or pass)(auction_info) and auction_info.buyout_price >0 and auction_info.owner ~= UnitName("player") then
 			local send_signal, signal_received = aux.signal()
 			aux.when(signal_received, scan_page, i)
 			return aux.place_bid(auction_info.query_type, auction_info.index, auction_info.buyout_price, send_signal)
-		elseif (get_state().params.auto_bid_validator or pass)(auction_info) and auction_info.owner ~= UnitName("player") and auction_info.high_bidder == nil then
+		elseif (params.auto_bid_validator or pass)(auction_info) and auction_info.owner ~= UnitName("player") and auction_info.high_bidder == nil then
 			local send_signal, signal_received = aux.signal()
 			aux.when(signal_received, scan_page, i)
 			return aux.place_bid(auction_info.query_type, auction_info.index, auction_info.bid_price, send_signal)
-		elseif not get_query().validator or get_query().validator(auction_info) then
-			do (get_state().params.on_auction or pass)(auction_info) end
+		elseif not query.validator or query.validator(auction_info) then
+			if auction_info.tooltip then info.release_auction_tooltip(auction_info) end
+			do (params.on_auction or pass)(auction_info) end
 		end
 	end
 

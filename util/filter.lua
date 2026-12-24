@@ -13,7 +13,7 @@ function default_filter(str)
         input_type = '',
         validator = function()
             return function(auction_record)
-                return aux.any(auction_record.tooltip, function(entry)
+                return aux.any(info.auction_tooltip(auction_record), function(entry)
                     return strfind(strlower(entry.left_text or ''), str, 1, true) or strfind(strlower(entry.right_text or ''), str, 1, true)
                 end)
             end
@@ -27,7 +27,7 @@ M.filters = {
         input_type = '',
         validator = function()
             return function(auction_record)
-                return auction_record.usable and not info.tooltip_match(ITEM_SPELL_KNOWN, auction_record.tooltip)
+                return auction_record.usable and not info.tooltip_match(ITEM_SPELL_KNOWN, info.auction_tooltip(auction_record))
             end
         end,
     },
@@ -43,7 +43,7 @@ M.filters = {
         input_type = 'string',
         validator = function(name)
             return function(auction_record)
-                return strlower(info.item(auction_record.item_id).name) == name
+                return strlower((T.temp-info.item(auction_record.item_id)).name) == name
             end
         end
     },
@@ -234,7 +234,7 @@ M.filters = {
 		input_type = '',
         validator = function()
             return function(auction_record)
-                return not(info.item(auction_record.item_id).slot == '')
+                return not((T.temp-info.item(auction_record.item_id)).slot == '')
             end
         end,
 	    },
@@ -569,7 +569,7 @@ function validator(filter)
         end
     end
     return function(record)
-        if filter.blizzard.exact and strlower(info.item(record.item_id).name) ~= filter.blizzard.name then
+        if filter.blizzard.exact and strlower((T.temp-info.item(record.item_id)).name) ~= filter.blizzard.name then
             return false
         end
         local stack = T.temp-T.acquire()

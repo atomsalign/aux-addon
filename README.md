@@ -7,6 +7,9 @@ This repository is a copy of the aux ClassicAPI fork hosted on octowow.st (see C
 - Remembers whether each item can be auctioned, so hovering no longer scans a hidden tooltip every time.
 - Caches the "Today" price for 60 seconds instead of parsing saved history on every hover.
 - Fixes an error on items with a "Today" price but no long-term value yet.
+- Reads auction tooltips when you hover a row or use a text filter, not for every auction. Large searches use a third of the memory.
+- Checks a selected auction without reading its tooltip ten times per second.
+- Merges each new page into the results instead of sorting the whole list again.
 
 
 [![ClassicAPI Optional](https://img.shields.io/badge/ClassicAPI-Optional-yellow.svg)](https://github.com/brues-code/ClassicAPI)

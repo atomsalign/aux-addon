@@ -203,10 +203,10 @@ function start_real_time_scan(query, search, continuation)
 		on_complete = function()
 			local map = T.temp-T.acquire()
 			for _, record in search.records do
-				map[record.sniping_signature] = record
+				map[info.sniping_signature(record)] = record
 			end
 			for _, record in new_records do
-				map[record.sniping_signature] = record
+				map[info.sniping_signature(record)] = record
 			end
 			T.release(new_records)
 			new_records = aux.values(map)

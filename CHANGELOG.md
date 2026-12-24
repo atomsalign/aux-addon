@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.8] - 2026-12-24
+
+- Read auction tooltips on demand. Scans no longer read and store one for every auction. Text filters and charged items still read theirs from the auction.
+- Check whether a selected auction is still in place from its price data alone.
+- Compare auctions once instead of twice when searching for a selected one.
+- Merge each scanned page into the sorted results. Set column widths only when they change.
+- Reduce string comparisons when sorting and temporary tables when reading items and tooltips.
+
 ## [1.0.7] - 2026-12-13
 
 - Give Purchase Summary more vertical space and scroll to the latest purchase. Repeat buys move the existing row to the bottom and update its totals.

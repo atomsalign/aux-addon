@@ -114,68 +114,116 @@ function M.auction_sell_item()
 	end
 end
 
+-- Identifies an auction by what it offers. Compared to find it again later.
+local function search_signature(query_type, item_id, suffix_id, enchant_id, start_price, buyout_price, bid_price, aux_quantity, duration, high_bidder, owner)
+    return item_id .. ':' .. suffix_id .. ':' .. enchant_id .. ':' .. start_price .. ':' .. buyout_price .. ':' .. bid_price .. ':' .. aux_quantity .. ':' .. duration
+        .. ':' .. (query_type == 'owner' and high_bidder or (high_bidder and 1 or 0))
+        .. ':' .. (aux.account_data.ignore_owner and (is_player(owner) and 0 or 1) or (owner or '?'))
+end
+
+function M.sniping_signature(record)
+    return record.item_id .. ':' .. record.suffix_id .. ':' .. record.enchant_id .. ':' .. record.start_price .. ':' .. record.buyout_price .. ':' .. record.aux_quantity
+        .. ':' .. (aux.account_data.ignore_owner and (is_player(record.owner) and 0 or 1) or (record.owner or '?'))
+end
+
+-- The signature alone, for checking whether an auction is still in its place.
+-- Only charged items need their tooltip for this.
+function M.auction_signature(index, query_type)
+    query_type = query_type or 'list'
+
+    local link = GetAuctionItemLink(query_type, index)
+    if link then
+        local item_id, suffix_id, _, enchant_id = parse_link(link)
+        local _, _, count, _, _, _, start_price, min_increment, buyout_price, high_bid, high_bidder, owner = GetAuctionItemInfo(query_type, index)
+        local aux_quantity = max_item_charges(item_id) and item_charges(tooltip('auction', query_type, index)) or count
+        local bid_price = high_bid > 0 and (high_bid + min_increment) or start_price
+        return search_signature(query_type, item_id, suffix_id, enchant_id, start_price, buyout_price, bid_price, aux_quantity, GetAuctionItemTimeLeft(query_type, index), high_bidder, owner)
+    end
+end
+
+-- Record read last, with its position. Valid until the next frame.
+local live_record, live_type, live_index, live_time
+
 function M.auction(index, query_type)
     query_type = query_type or 'list'
 
     local link = GetAuctionItemLink(query_type, index)
-	if link then
+    if link then
         local item_id, suffix_id, unique_id, enchant_id = parse_link(link)
         local item_info = T.temp-item(item_id, suffix_id, unique_id, enchant_id)
 
         local name, texture, count, quality, usable, level, start_price, min_increment, buyout_price, high_bid, high_bidder, owner, sale_status = GetAuctionItemInfo(query_type, index)
 
-    	local duration = GetAuctionItemTimeLeft(query_type, index)
-        local tooltip, tooltip_money = tooltip('auction', query_type, index)
+        local duration = GetAuctionItemTimeLeft(query_type, index)
         local max_charges = max_item_charges(item_id)
+        local tooltip = max_charges and tooltip('auction', query_type, index) or nil
         local charges = max_charges and item_charges(tooltip)
         local aux_quantity = charges or count
         local blizzard_bid = high_bid > 0 and high_bid or start_price
         local bid_price = high_bid > 0 and (high_bid + min_increment) or start_price
 
-        return T.map(
-            'item_id', item_id,
-            'suffix_id', suffix_id,
-            'unique_id', unique_id,
-            'enchant_id', enchant_id,
+        local record = T.acquire()
+        record.item_id = item_id
+        record.suffix_id = suffix_id
+        record.unique_id = unique_id
+        record.enchant_id = enchant_id
 
-            'link', link,
-            'itemstring', item_info.itemstring,
-            'item_key', item_id .. ':' .. suffix_id,
-            'search_signature', aux.join(T.temp-T.list(item_id, suffix_id, enchant_id, start_price, buyout_price, bid_price, aux_quantity, duration, query_type == 'owner' and high_bidder or (high_bidder and 1 or 0), aux.account_data.ignore_owner and (is_player(owner) and 0 or 1) or (owner or '?')), ':'),
-            'sniping_signature', aux.join(T.temp-T.list(item_id, suffix_id, enchant_id, start_price, buyout_price, aux_quantity, aux.account_data.ignore_owner and (is_player(owner) and 0 or 1) or (owner or '?')), ':'),
+        record.link = link
+        record.itemstring = item_info.itemstring
+        record.item_key = item_id .. ':' .. suffix_id
+        record.search_signature = search_signature(query_type, item_id, suffix_id, enchant_id, start_price, buyout_price, bid_price, aux_quantity, duration, high_bidder, owner)
 
-            'name', name,
-            'texture', texture,
-            'level', item_info.level,
-            'type', item_info.type,
-            'subtype', item_info.subtype,
-            'slot', item_info.slot,
-            'quality', quality,
-            'max_stack', item_info.max_stack,
+        record.name = name
+        record.texture = texture
+        record.level = item_info.level
+        record.slot = item_info.slot
+        record.quality = quality
+        record.max_stack = item_info.max_stack
 
-            'count', count,
-            'start_price', start_price,
-            'high_bid', high_bid,
-            'min_increment', min_increment,
-            'blizzard_bid', blizzard_bid,
-            'bid_price', bid_price,
-            'buyout_price', buyout_price,
-            'unit_blizzard_bid', blizzard_bid / aux_quantity,
-            'unit_bid_price', bid_price / aux_quantity,
-            'unit_buyout_price', buyout_price / aux_quantity,
-            'high_bidder', high_bidder,
-            'owner', owner,
-            'sale_status', sale_status,
-            'duration', duration,
-            'usable', usable,
+        record.count = count
+        record.start_price = start_price
+        record.high_bid = high_bid
+        record.min_increment = min_increment
+        record.blizzard_bid = blizzard_bid
+        record.bid_price = bid_price
+        record.buyout_price = buyout_price
+        record.unit_blizzard_bid = blizzard_bid / aux_quantity
+        record.unit_bid_price = bid_price / aux_quantity
+        record.unit_buyout_price = buyout_price / aux_quantity
+        record.high_bidder = high_bidder
+        record.owner = owner
+        record.sale_status = sale_status
+        record.duration = duration
+        record.usable = usable
 
-            'tooltip', tooltip,
-    	    'tooltip_money', tooltip_money,
-            'max_charges', max_charges,
-            'charges', charges,
-            'aux_quantity', aux_quantity
-        )
+        -- Other items get their tooltip from auction_tooltip when needed.
+        record.tooltip = tooltip
+        record.max_charges = max_charges
+        record.charges = charges
+        record.aux_quantity = aux_quantity
+
+        live_record, live_type, live_index, live_time = record, query_type, index, GetTime()
+        return record
     end
+end
+
+-- Tooltip lines of an auction record. Reading them costs more than the rest
+-- of a record together and storing them takes most of its memory, so they are
+-- read on demand: from the auction itself while its page is being scanned,
+-- from the item link afterwards.
+function M.auction_tooltip(record)
+    if record.tooltip then return record.tooltip end
+    if record == live_record and GetTime() == live_time then
+        record.tooltip = tooltip('auction', live_type, live_index)
+        return record.tooltip
+    end
+    local _, _, itemstring = strfind(record.link, '|H(item:[%d:]+)|h')
+    return (tooltip('link', itemstring or record.itemstring))
+end
+
+-- Drop lines a search filter needed. Charged items keep theirs.
+function M.release_auction_tooltip(record)
+    if not record.max_charges then record.tooltip = nil end
 end
 
 function M.bid_update(auction_record)
@@ -186,7 +234,7 @@ function M.bid_update(auction_record)
     auction_record.unit_blizzard_bid = auction_record.blizzard_bid / auction_record.aux_quantity
     auction_record.unit_bid_price = auction_record.bid_price / auction_record.aux_quantity
     auction_record.high_bidder = 1
-    auction_record.search_signature = aux.join(T.temp-T.list(auction_record.item_id, auction_record.suffix_id, auction_record.enchant_id, auction_record.start_price, auction_record.buyout_price, auction_record.bid_price, auction_record.aux_quantity, auction_record.duration, 1, aux.account_data.ignore_owner and (is_player(auction_record.owner) and 0 or 1) or (auction_record.owner or '?')), ':')
+    auction_record.search_signature = search_signature('list', auction_record.item_id, auction_record.suffix_id, auction_record.enchant_id, auction_record.start_price, auction_record.buyout_price, auction_record.bid_price, auction_record.aux_quantity, auction_record.duration, 1, auction_record.owner)
 end
 
 function M.set_tooltip(itemstring, owner, anchor)
@@ -297,6 +345,8 @@ function M.auctionable(tooltip, quality, strict)
             and not (strict and current_durability and current_durability < max_durability)
 end
 
+local left_lines, right_lines = {}, {}
+
 function M.tooltip(setter, arg1, arg2)
     AuxTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
     AuxTooltip.money = 0
@@ -311,16 +361,19 @@ function M.tooltip(setter, arg1, arg2)
     end
     local tooltip = T.acquire()
     for i = 1, AuxTooltip:NumLines() do
-        local left_line = _G['AuxTooltipTextLeft' .. i]
-        local right_line = _G['AuxTooltipTextRight' .. i]
+        local left_line, right_line = left_lines[i], right_lines[i]
+        if not left_line then
+            left_line, right_line = _G['AuxTooltipTextLeft' .. i], _G['AuxTooltipTextRight' .. i]
+            left_lines[i], right_lines[i] = left_line, right_line
+        end
         local right_text = right_line:IsVisible() and right_line:GetText()
-        local line = T.map(
-            'left_text', left_line:GetText(),
-            'left_color', T.list(left_line:GetTextColor()),
-            'right_text', right_text
-        )
+        local line, color = T.acquire(), T.acquire()
+        color[1], color[2], color[3], color[4] = left_line:GetTextColor()
+        line.left_text, line.left_color, line.right_text = left_line:GetText(), color, right_text
         if right_text then
-            line.right_color = T.list(right_line:GetTextColor())
+            color = T.acquire()
+            color[1], color[2], color[3], color[4] = right_line:GetTextColor()
+            line.right_color = color
         end
         tinsert(tooltip, line)
     end
@@ -406,17 +459,12 @@ end
 function M.item(item_id, suffix_id)
     local itemstring = 'item:' .. (item_id or 0) .. ':0:' .. (suffix_id or 0) .. ':0'
     local name, itemstring, quality, level, class, subclass, max_stack, slot, texture = GetItemInfo(itemstring)
-    return name and T.map(
-        'name', name,
-        'itemstring', itemstring,
-        'quality', quality,
-        'level', level,
-        'class', class,
-        'subclass', subclass,
-        'slot', slot,
-        'max_stack', max_stack,
-        'texture', texture
-    ) or item_info(item_id)
+    if not name then return item_info(item_id) end
+    local item = T.acquire()
+    item.name, item.itemstring, item.quality = name, itemstring, quality
+    item.level, item.class, item.subclass = level, class, subclass
+    item.slot, item.max_stack, item.texture = slot, max_stack, texture
+    return item
 end
 
 function M.item_class_index(item_class)

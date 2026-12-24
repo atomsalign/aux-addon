@@ -530,6 +530,41 @@ function M.time_left(code)
     return TIME_LEFT_STRINGS[code]
 end
 
+local function by_signature(a, b)
+    return a.search_signature < b.search_signature
+end
+
+-- A scan adds one page to a list that is already in order. Sort those new
+-- records alone and merge them in, instead of sorting everything again.
+local function sort_records(records)
+    local n = getn(records)
+    local sorted = min(n, 1)
+    while sorted < n and records[sorted].search_signature <= records[sorted + 1].search_signature do
+        sorted = sorted + 1
+    end
+    local added = n - sorted
+    if added == 0 then return end
+    if added > n / 4 then
+        sort(records, by_signature)
+        return
+    end
+    local tail = T.acquire()
+    for i = 1, added do
+        tinsert(tail, records[sorted + i])
+    end
+    sort(tail, by_signature)
+    local i, j = sorted, added
+    for k = n, 1, -1 do
+        if j == 0 then break end
+        if i > 0 and tail[j].search_signature < records[i].search_signature then
+            records[k], i = records[i], i - 1
+        else
+            records[k], j = tail[j], j - 1
+        end
+    end
+    T.release(tail)
+end
+
 local methods = {
 
     ResizeColumns = function(self)
@@ -538,6 +573,9 @@ local methods = {
             weight = weight + cell.info.width
         end
         weight = (self.contentFrame:GetRight() - self.contentFrame:GetLeft()) / weight
+        -- Runs on every redraw. The widths only change with the scroll bar.
+        if weight == self.columnWeight then return end
+        self.columnWeight = weight
         for i, cell in self.headCells do
             local width = cell.info.width * weight
             cell:SetWidth(width)
@@ -575,7 +613,7 @@ local methods = {
         local row = this:GetParent().row
         if row.record then
 	        GameTooltip:SetOwner(this, 'ANCHOR_RIGHT')
-            info.load_tooltip(GameTooltip, row.record.tooltip)
+            info.load_tooltip(GameTooltip, info.auction_tooltip(row.record))
 	        tooltip.extend_tooltip(GameTooltip, row.record.link, row.record.aux_quantity)
             info.set_shopping_tooltip(row.record.slot)
         end
@@ -669,23 +707,30 @@ local methods = {
 	    local grouped = self.grouped_buying and aux.account_data.grouped_buying
 	    local single_item = not grouped and aux.all(records, function(record) return record.item_key == records[1].item_key end)
 
-        sort(records, function(a, b) return a.search_signature < b.search_signature or a.search_signature == b.search_signature and tostring(a) < tostring(b) end)
+        sort_records(records)
 
+        local row, child
         for i = 1, getn(records) do
             local record = records[i]
             local prevRecord = records[i - 1]
             if prevRecord and record.search_signature == prevRecord.search_signature then
                 -- it's an identical auction to the previous row so increment the number of auctions
-                self.rowInfo[getn(self.rowInfo)].children[getn(self.rowInfo[getn(self.rowInfo)].children)].count = self.rowInfo[getn(self.rowInfo)].children[getn(self.rowInfo[getn(self.rowInfo)].children)].count + 1
+                child.count = child.count + 1
             elseif not single_item and prevRecord and record.item_key == prevRecord.item_key then
                 -- it's the same base item as the previous row so insert a new auction
-                tinsert(self.rowInfo[getn(self.rowInfo)].children, T.map('count', 1, 'record', record))
-                if self.expanded[self.rowInfo[getn(self.rowInfo)].expandKey] then
+                child = T.acquire()
+                child.count, child.record = 1, record
+                tinsert(row.children, child)
+                if self.expanded[row.expandKey] then
                     self.rowInfo.numDisplayRows = self.rowInfo.numDisplayRows + 1
                 end
             else
                 -- it's a different base item from the previous row
-                tinsert(self.rowInfo, T.map('item_key', record.item_key, 'expandKey', record.item_key, 'children', T.list(T.map('count', 1, 'record', record))))
+                child, row = T.acquire(), T.acquire()
+                child.count, child.record = 1, record
+                row.item_key, row.expandKey, row.children = record.item_key, record.item_key, T.acquire()
+                tinsert(row.children, child)
+                tinsert(self.rowInfo, row)
                 self.rowInfo.numDisplayRows = self.rowInfo.numDisplayRows + 1
             end
         end
@@ -785,7 +830,8 @@ local methods = {
             end
 
             for _, v in ipairs(self.rowInfo) do
-                sort(v.children, sort_helper)
+                local children = v.children
+                sort(children, sort_helper)
             end
             sort(self.rowInfo, sort_helper)
             self.isSorted = true

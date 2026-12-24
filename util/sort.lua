@@ -7,12 +7,13 @@ M.LT = 1
 M.GT = 2
 
 function M.compare(a, b, desc)
-    if a < b then
-        return desc and GT or LT
-    elseif a > b then
-        return desc and LT or GT
-    else
+    -- Test equality first: it is much cheaper than ordering two strings.
+    if a == b then
         return EQ
+    elseif a < b then
+        return desc and GT or LT
+    else
+        return desc and LT or GT
     end
 end
 

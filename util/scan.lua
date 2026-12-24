@@ -7,8 +7,7 @@ local filter_util = require 'aux.util.filter'
 local scan = require 'aux.core.scan'
 
 function M.test(record, index)
-	local auction_record = T.temp-info.auction(index, record.query_type)
-	return auction_record and auction_record.search_signature == record.search_signature
+	return info.auction_signature(index, record.query_type) == record.search_signature
 end
 
 function M.find(auction_record, status_bar, on_abort, on_failure, on_success)
@@ -46,7 +45,7 @@ function M.find(auction_record, status_bar, on_abort, on_failure, on_success)
             status_bar:update_status((query_index - 1) / getn(queries), 0)
         end,
         on_auction = function(record)
-            if test(auction_record, record.index) then
+            if record.search_signature == auction_record.search_signature then
                 found = true
                 scan.stop()
                 status_bar:update_status(1, 1)
