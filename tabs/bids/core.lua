@@ -88,7 +88,7 @@ do
                             aux.place_bid('bidder', index, record.bid_price, record.bid_price < record.buyout_price and function()
                                 info.bid_update(record)
                                 listing:SetDatabase()
-                            end or function() listing:RemoveAuctionRecord(record) end)
+                            end or function() listing:RemoveAuctionRecord(record) end, function() listing:RemoveAuctionRecord(record) end)
                         end
                     end)
                     bid_button:Enable()

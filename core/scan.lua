@@ -42,6 +42,10 @@ do
 		end
 	end
 
+	function M.abort_type(type)
+		if scan_states[type] then abort(scan_states[type].id) end
+	end
+
 	function M.stop()
 		get_state().stopped = true
 	end

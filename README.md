@@ -6,6 +6,13 @@ aux replaces your auction house window on the 1.12.1 client. It scans every page
 
 ## Changes in this fork
 
+Version 1.1.0, faster buying:
+
+- One Alt + left-click on a search result buys it. You no longer select it first.
+- Is the page not loaded? aux fetches it and buys the auction when it arrives, at the price you clicked. Click another row to cancel.
+- Somebody else was faster? You buy the next one right away. aux used to block purchases for 5 seconds.
+- Purchase Summary no longer counts auctions you lost.
+
 Version 1.0.11:
 
 - With one item in your results, double-click a line to see its identical auctions one by one. Double-click again to close it.
@@ -59,7 +66,8 @@ The Filter Builder in the search tab helps you build your own.
 | Action | What it does |
 |---|---|
 | Double-click a row | Open or close it. With several items, you see all auctions of the item. With one item, you see the identical auctions one by one |
-| Alt + left-click the selected row | Buyout or cancel |
+| Alt + left-click a search result | Buy it. aux fetches the page first when needed |
+| Alt + left-click the selected row in Auctions or Bids | Cancel or buy it |
 | Alt + right-click the selected row | Bid or cancel |
 | Right-click a row | Search for the item |
 | Shift + right-click a search result | Add or remove an item favorite |

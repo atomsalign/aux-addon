@@ -10,7 +10,27 @@ function M.test(record, index)
 	return info.auction_signature(index, record.query_type) == record.search_signature
 end
 
+-- Position of the auction on the page the client has loaded right now.
+local function loaded_index(auction_record)
+    for index = 1, GetNumAuctionItems('list') do
+        if test(auction_record, index) then return index end
+    end
+end
+
 function M.find(auction_record, status_bar, on_abort, on_failure, on_success)
+
+    -- On the loaded page: answer at once, so one Alt-click selects and buys.
+    -- Buying tests the position again, in case the page changes.
+    if auction_record.query_type == 'list' then
+        local index = loaded_index(auction_record)
+        if index then
+            scan.abort_type('list')
+            status_bar:update_status(1, 1)
+            status_bar:set_text('Auction found')
+            on_success(index)
+            return 0
+        end
+    end
 
     local queries = T.list(T.acquire())
 

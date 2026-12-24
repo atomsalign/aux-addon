@@ -402,6 +402,26 @@ do
 	local state = IDLE
 	local found_index
 	local update_elapsed = 0
+	local armed_record
+	local last_buyout = 0
+
+	-- A bought auction leaves the list and the next one moves under the
+	-- cursor. Ignore a second Alt-click for a moment, so it buys nothing.
+	function recently_bought()
+		return GetTime() - last_buyout < .6
+	end
+
+	-- Alt-click on an auction whose page is not loaded: buy it when it
+	-- arrives. The auction must still match the clicked one, price included.
+	function arm_buyout(record)
+		if state ~= SEARCHING or record.buyout_price <= 0 then return end
+		armed_record = record
+		current_search().status_bar:set_text('Buying when found...')
+	end
+
+	function disarm_buyout()
+		armed_record = nil
+	end
 
 	function find_auction(record)
 		local search = current_search()
@@ -417,9 +437,11 @@ do
 			current_search().status_bar,
 			function()
 				state = IDLE
+				disarm_buyout()
 			end,
 			function()
 				state = IDLE
+				disarm_buyout()
 				search.table:RemoveAuctionRecord(record)
 			end,
 			function(index)
@@ -436,7 +458,7 @@ do
 							aux.place_bid('list', index, record.bid_price, record.bid_price < record.buyout_price and function()
 								info.bid_update(record)
 								search.table:SetDatabase()
-							end or function() search.table:RemoveAuctionRecord(record) end)
+							end or function() search.table:RemoveAuctionRecord(record) end, function() search.table:RemoveAuctionRecord(record) end)
 						end
 					end)
 					bid_button:Enable()
@@ -447,10 +469,21 @@ do
 				if record.buyout_price > 0 then
 					buyout_button:SetScript('OnClick', function()
 						if scan_util.test(record, index) and search.table:ContainsRecord(record) then
-							aux.place_bid('list', index, record.buyout_price, function() search.table:RemoveAuctionRecord(record) end)
+							if not aux.bid_in_progress() then last_buyout = GetTime() end
+							aux.place_bid('list', index, record.buyout_price, function()
+								search.table:RemoveAuctionRecord(record)
+							end, function()
+								last_buyout = 0
+								search.status_bar:set_text('Somebody else was faster')
+								search.table:RemoveAuctionRecord(record)
+							end)
 						end
 					end)
 					buyout_button:Enable()
+					if armed_record == record then
+						disarm_buyout()
+						buyout_button:Click()
+					end
 				else
 					buyout_button:Disable()
 				end

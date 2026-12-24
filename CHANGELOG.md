@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0] - 2026-12-24
+
+- Alt-left-click buys a search result in one click when its page is loaded.
+- When the page is not loaded, Alt-left-click fetches it and buys the auction once it arrives. Item, stack, bid, buyout and time left must still match. Selecting another row, a failed search or closing the auction house cancels it.
+- Release the purchase lock as soon as the server reports a lost auction, instead of after 5 seconds. Lost auctions no longer appear in Purchase Summary.
+- Ignore a second Alt-left-click for 0.6 seconds after a purchase, so it does not buy the auction that moves under the cursor.
+
 ## [1.0.11] - 2026-12-24
 
 - With a single item in the results, double-clicking opens the clicked line and shows its identical auctions one by one. It no longer collapses the whole list.

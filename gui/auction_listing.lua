@@ -674,6 +674,7 @@ local methods = {
     end,
 
     OnDoubleClick = function()
+        if IsAltKeyDown() then return end -- a fast second Alt-click
         local rt = this.rt
         local expand = not rt.expanded[this.expandKey]
 

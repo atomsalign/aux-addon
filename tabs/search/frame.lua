@@ -562,8 +562,10 @@ function aux.handle.INIT_UI()
         table:SetHandler('OnItemFavorite', toggle_item_favorite)
         table:SetHandler('OnClick', function(row, button)
             if IsAltKeyDown() then
-                if current_search().table:GetSelection().record == row.record then
+                local selection = current_search().table:GetSelection()
+                if selection and selection.record == row.record and not (button == 'LeftButton' and recently_bought()) then
                     if button == 'LeftButton' then
+                        arm_buyout(row.record)
                         buyout_button:Click()
                     elseif button == 'RightButton' then
                         bid_button:Click()
@@ -578,6 +580,7 @@ function aux.handle.INIT_UI()
         table:SetHandler('OnSelectionChanged', function(rt, datum)
             bid_button:Disable()
             buyout_button:Disable()
+            disarm_buyout()
             if not datum then return end
             find_auction(datum.record)
         end)

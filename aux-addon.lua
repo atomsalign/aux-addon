@@ -159,8 +159,13 @@ end
 
 do
 	local locked
+	-- The server's answers when somebody else was faster.
+	local function lost(message)
+		return message and (message == ERR_ITEM_NOT_FOUND or message == ERR_AUCTION_HIGHER_BID)
+	end
 	function M.bid_in_progress() return locked end
-	function M.place_bid(type, index, amount, on_success)
+	-- on_lost runs instead of on_success when the auction is gone
+	function M.place_bid(type, index, amount, on_success, on_lost)
 		if locked then return end
 		local money = GetMoney()
 		PlaceAuctionBid(type, index, amount)
@@ -168,20 +173,35 @@ do
 			locked = true
 			local send_signal, signal_received = signal()
 			local name, texture, count, _, _, _, _, _, buyout_price = GetAuctionItemInfo(type, index)
+			local was_lost
+			local placed_listener, lost_listener
 			thread(when, signal_received, function()
+				kill_listener(placed_listener)
+				kill_listener(lost_listener)
+				-- Unlock first: the callback can select and buy the next auction.
+				locked = false
+				if was_lost then
+					do (on_lost or on_success or pass)() end
+					return
+				end
 				-- Track all (buyout) purchases after successful bid
 				if name and amount > 0 and amount >= buyout_price then
 					purchase_summary.add_purchase(name, texture, count, amount)
 					purchase_summary.update_display()
 				end
 				do (on_success or pass)() end
-				locked = false
 			end)
 			thread(when, later(5), send_signal)
-			event_listener('CHAT_MSG_SYSTEM', function(kill)
+			placed_listener = event_listener('CHAT_MSG_SYSTEM', function()
 				if arg1 == ERR_AUCTION_BID_PLACED then
 					send_signal()
-					kill()
+				end
+			end)
+			-- Without this a lost race blocks the next purchase for 5 seconds.
+			lost_listener = event_listener('UI_ERROR_MESSAGE', function()
+				if lost(arg1) then
+					was_lost = true
+					send_signal()
 				end
 			end)
 		end
