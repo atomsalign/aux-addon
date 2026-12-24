@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.1.2] - 2026-12-25
+
+- Remove the optional addons list from the README. No changes to the addon itself.
+
 ## [1.1.1] - 2026-12-24
 
 - Shorten the README. No changes to the addon itself.

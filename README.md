@@ -107,17 +107,6 @@ Price history grows over time. These commands remove prices you no longer need. 
 | `/aux db auto off` | Turn automatic cleanup off |
 | `/aux db purge` | Delete all prices for this market, after a confirmation |
 
-## Optional addons
-
-aux works on its own. These add to it:
-
-- [ClassicAPI](https://github.com/brues-code/ClassicAPI): vendor prices, faster bag reads in Post, and an options panel under AddOn Options.
-- [AuctionQueryThrottle](https://github.com/brues-code/AuctionQueryThrottle): shorter waits between pages, if the server allows it.
-- [DucielPerf](https://octowow.st/git/Hapto/DucielPerf) 1.0.1 or later: faster item indexing at login.
-- [ShaguTweaks](https://octowow.st/git/OEVG/ShaguTweaks-ClassicAPI): vendor prices when ClassicAPI is missing.
-
-Use one copy of aux at a time.
-
 ## Credits
 
 - [shirsig](https://github.com/shirsig/aux-addon-vanilla) created the original Aux.
