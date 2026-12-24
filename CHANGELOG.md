@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.0.9] - 2026-12-24
+
+- Rewrite the README. No changes to the addon itself.
+
 ## [1.0.8] - 2026-12-24
 
 - Read auction tooltips on demand. Scans no longer read and store one for every auction. Text filters and charged items still read theirs from the auction.
