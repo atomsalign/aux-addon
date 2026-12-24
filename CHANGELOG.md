@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.1.1] - 2026-12-24
+
+- Shorten the README. No changes to the addon itself.
+
 ## [1.1.0] - 2026-12-24
 
 - Alt-left-click buys a search result in one click when its page is loaded.

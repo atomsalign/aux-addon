@@ -6,30 +6,22 @@ aux replaces your auction house window on the 1.12.1 client. It scans every page
 
 ## Changes in this fork
 
-Version 1.1.0, faster buying:
+Faster buying:
 
-- One Alt + left-click on a search result buys it. You no longer select it first.
-- Is the page not loaded? aux fetches it and buys the auction when it arrives, at the price you clicked. Click another row to cancel.
+- One Alt + left-click on a search result buys it.
+- Is the page not loaded? aux fetches it and buys the auction at the price you clicked. Click another row to cancel.
 - Somebody else was faster? You buy the next one right away. aux used to block purchases for 5 seconds.
+
+Lighter scans:
+
+- About half the work per page, so less stutter.
+- A third of the memory. A simulated search with 2,000 results dropped from 19 MB to 6.5 MB.
+- Tooltips load when you hover a row or use a text filter.
+
+Easier lists:
+
+- Searching for one item? Double-click a line to see its identical auctions one by one.
 - Purchase Summary no longer counts auctions you lost.
-
-Version 1.0.11:
-
-- With one item in your results, double-click a line to see its identical auctions one by one. Double-click again to close it.
-
-Version 1.0.8:
-
-- Less stutter during scans. aux does about half the work per page.
-- Lower memory use. A simulated search with 2,000 results dropped from 19 MB to 6.5 MB.
-- aux reads an auction tooltip when you hover a row or use a text filter. It used to read and store all of them.
-- aux checks your selected auction by price data. It used to read the tooltip ten times per second.
-- New pages merge into your results. aux used to sort the full list after every page.
-
-Earlier versions:
-
-- aux remembers which items you are able to auction. Hovering an item costs less.
-- aux keeps the Today price for 60 seconds.
-- Fixed an error on items with a Today price and no long-term value.
 
 The server sets the pace for each page. A scan takes the same time as before.
 
