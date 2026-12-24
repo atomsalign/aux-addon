@@ -2,7 +2,7 @@
 ## Author: shirsig
 ## OptionalDeps: ShaguTweaks
 ## Title: aux
-## Version: 1.0.9
+## Version: 1.0.10
 ## Notes: Auction House replacement
 ## SavedVariables: aux
 

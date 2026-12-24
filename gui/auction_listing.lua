@@ -678,6 +678,7 @@ local methods = {
         local expand = not rt.expanded[this.expandKey]
 
         rt.expanded[this.expandKey] = expand
+        rt.auto_expanded = nil
         rt:UpdateRowInfo()
         rt:UpdateRows()
         if rt.grouped_buying and aux.account_data.grouped_buying then
@@ -716,7 +717,7 @@ local methods = {
             if prevRecord and record.search_signature == prevRecord.search_signature then
                 -- it's an identical auction to the previous row so increment the number of auctions
                 child.count = child.count + 1
-            elseif not single_item and prevRecord and record.item_key == prevRecord.item_key then
+            elseif prevRecord and record.item_key == prevRecord.item_key then
                 -- it's the same base item as the previous row so insert a new auction
                 child = T.acquire()
                 child.count, child.record = 1, record
@@ -732,6 +733,28 @@ local methods = {
                 tinsert(row.children, child)
                 tinsert(self.rowInfo, row)
                 self.rowInfo.numDisplayRows = self.rowInfo.numDisplayRows + 1
+            end
+        end
+
+        -- Results with a single item start expanded, so you see every auction.
+        -- Once another item comes in, only items you expanded stay open.
+        self.single_item = single_item
+        if single_item then
+            local v = self.rowInfo[1]
+            if v and getn(v.children) > 1 and self.expanded[v.expandKey] == nil then
+                self.expanded[v.expandKey] = true
+                self.auto_expanded = v.expandKey
+                self.rowInfo.numDisplayRows = getn(v.children)
+            end
+        elseif self.auto_expanded then
+            local key = self.auto_expanded
+            local was_expanded = self.expanded[key]
+            self.auto_expanded = nil
+            self.expanded[key] = nil
+            for _, v in ipairs(self.rowInfo) do
+                if was_expanded and v.expandKey == key then
+                    self.rowInfo.numDisplayRows = self.rowInfo.numDisplayRows - getn(v.children) + 1
+                end
             end
         end
 
@@ -875,7 +898,7 @@ local methods = {
         row.buying_group = buying_group
 
         for i, column in self.columns do
-	        column.fill(row.cells[i], record, totalAuctions, totalPlayerAuctions, expandable, indented)
+	        column.fill(row.cells[i], record, totalAuctions, totalPlayerAuctions, expandable, indented and not self.single_item)
         end
         if buying_group then
             for i = 4, getn(self.columns) do row.cells[i].text:SetText('') end

@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.0.10] - 2026-12-24
+
+- Double-clicking collapses and expands the auctions when the results contain a single item. The tooltip offered this, but nothing happened.
+
 ## [1.0.9] - 2026-12-24
 
 - Rewrite the README. No changes to the addon itself.
