@@ -1,6 +1,6 @@
 # aux
 
-aux replaces your auction house window on the 1.12.1 client. It scans every page, sorts the results, remembers prices and shows them in your tooltips. This fork does the same job with less work for your computer.
+aux replaces your auction house window. It scans every page, sorts the results, remembers prices and shows them in your tooltips. Built for the 1.12.1 client.
 
 ![Search](https://i.imgur.com/iwrPHIE.png)
 
@@ -27,7 +27,7 @@ The server sets the pace for each page. A scan takes the same time as before.
 
 See the [changelog](CHANGELOG.md) for the full list.
 
-## What you get
+## What it does
 
 - Search: multi-page scans, saved and favorite searches, filters, autocomplete, grouped results.
 - Post: stack sizes, prices based on current auctions, a comparison with the vendor price.
@@ -95,7 +95,7 @@ The Filter Builder in the search tab helps you build your own.
 
 ## Clean up old prices
 
-Price history grows over time. These commands remove prices you no longer need. **Deleted prices do not come back.** They disappear for every character on your account in the same market. Close the game and back up `SavedVariables/aux-addon.lua` first.
+Price history grows over time. These commands remove prices you no longer need. Deleted prices do not come back. They disappear for every character on your account in the same market. Close the game and back up `SavedVariables/aux-addon.lua` first.
 
 | Command | What it does |
 |---|---|
@@ -111,5 +111,5 @@ Price history grows over time. These commands remove prices you no longer need. 
 
 - [shirsig](https://github.com/shirsig/aux-addon-vanilla) created the original Aux.
 - [Otari98 and contributors](https://github.com/Otari98/aux-addon) adapted Aux for 1.12.1 servers. [OldManAlpha and contributors](https://github.com/OldManAlpha/aux-addon) carried the Blizzard-style theme by Oldmana and merged [MarcelineVQ's](https://github.com/MarcelineVQ/aux-addon) Purchase Summary and saved search and posting improvements.
-- [Dusk-92](https://octowow.st/git/Dusk/aux-addon-ClassicAPI) maintained the performance-focused ClassicAPI fork. [Hapto](https://octowow.st/git/Hapto/aux-addon-ClassicAPI) maintained the base used for this Gitea fork.
+- [Dusk-92](https://octowow.st/git/Dusk/aux-addon-ClassicAPI) maintained the performance-focused ClassicAPI fork. [Hapto](https://octowow.st/git/Hapto/aux-addon-ClassicAPI) maintained the base of this fork.
 - [prodigeomix](https://github.com/prodigeomix/aux-addon) inspired the purchase sidebar. [lioryx](https://github.com/lioryx/aux-addon) inspired grouped buying, item favorites, and clearing recent searches. [Nelethor](https://github.com/Nelethor/Aux-Revamped) inspired the Post vendor comparison. [jrc13245](https://github.com/jrc13245/aux-addon-improved) provided the reference for the empty-selection guards.
